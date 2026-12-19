@@ -1,24 +1,22 @@
 import path from 'node:path';
-import { CheckpointStore } from './checkpoint.js';
+import { runNightOwlWorkflow } from './orchestrator.js';
 
 async function main(): Promise<void> {
+  const repoDir = process.cwd();
+  const runsDir = path.resolve(repoDir, 'runs');
   const runId = process.env.NIGHTOWL_RUN_ID ?? `run-${new Date().toISOString().slice(0, 10)}`;
-  const runsDir = path.resolve(process.cwd(), 'runs');
-  const store = new CheckpointStore(runsDir, runId);
+  const tirionBin = process.env.TIRION_BIN ?? 'D:\\NightOwlAI\\tools\\tirion\\tirion.exe';
+  const dryRun = process.env.NIGHTOWL_DRY_RUN === '1';
 
-  const checkpoint = await store.loadOrCreate(runId);
-  const nextStep = store.getNextStep(checkpoint);
-
-  console.log(
-    JSON.stringify({
-      timestamp: new Date().toISOString(),
-      event: 'nightowl.status',
-      runId: checkpoint.runId,
-      status: checkpoint.status,
-      completedSteps: checkpoint.completedSteps,
-      nextStep,
-    })
-  );
+  await runNightOwlWorkflow({
+    runId,
+    repoDir,
+    runsDir,
+    tirionBin,
+    dryRun,
+    sonarToken: process.env.SONAR_TOKEN,
+    sonarProjectKey: process.env.SONAR_PROJECT_KEY,
+  });
 }
 
 main().catch((error: unknown) => {

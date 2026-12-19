@@ -10,9 +10,9 @@ coverage/
 
 # Runtime artifacts & logs
 .omega-artifacts/
-runs/*.log
-runs/*.jsonl
-runs/*.tmp
+.worktrees/
+runs/*
+!runs/.gitkeep
 
 # OS / editor
 .DS_Store
