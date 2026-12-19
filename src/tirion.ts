@@ -62,7 +62,7 @@ export class TirionRunner {
       resultFile,
       '--timeout',
       String(timeoutSeconds),
-      '--permission-mode',
+      '--prompt-permission-mode',
       'fail-on-ask',
     ];
 

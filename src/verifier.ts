@@ -3,7 +3,7 @@ import { execCommand } from './runner.js';
 
 export interface SonarStatus {
   configured: boolean;
-  qualityGateStatus: 'OK' | 'ERROR' | 'WARN' | 'SKIPPED';
+  qualityGateStatus: 'OK' | 'ERROR' | 'WARN' | 'NONE' | 'SKIPPED';
   details: string;
 }
 
@@ -79,13 +79,17 @@ async function checkSonarQualityGate(
     }
 
     const data = (await response.json()) as {
-      projectStatus?: { status?: 'OK' | 'ERROR' | 'WARN' };
+      projectStatus?: { status?: 'OK' | 'ERROR' | 'WARN' | 'NONE' };
     };
     const status = data.projectStatus?.status ?? 'ERROR';
+    const details =
+      status === 'NONE'
+        ? 'SonarQube Cloud connected, but no scan has been uploaded yet.'
+        : `SonarQube Cloud quality gate status: ${status}`;
     return {
       configured: true,
       qualityGateStatus: status,
-      details: `SonarQube Cloud quality gate status: ${status}`,
+      details,
     };
   } catch (error) {
     return {
