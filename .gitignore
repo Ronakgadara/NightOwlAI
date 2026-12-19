@@ -1,0 +1,20 @@
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Runtime artifacts & logs
+.omega-artifacts/
+runs/*.log
+runs/*.jsonl
+runs/*.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
