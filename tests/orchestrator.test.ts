@@ -53,7 +53,7 @@ test('runNightOwlWorkflow resumes after mid-run crash without repeating scout or
   try {
     let scoutCalls = 0;
     const crashingExecutor: CommandExecutor = async (cmd, args) => {
-      if (cmd === 'git') {
+      if (cmd === 'git' && args[0] === 'status') {
         scoutCalls += 1;
         return { exitCode: 0, stdout: '', stderr: '' };
       }

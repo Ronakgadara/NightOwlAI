@@ -33,8 +33,10 @@ export class TirionRunner {
     runId: string,
     taskId: string,
     branchName: string,
-    prompt: string
+    prompt: string,
+    workingDir?: string
   ): Promise<TirionTaskResult> {
+    const targetDir = workingDir ?? this.config.repoDir;
     const resultDir = path.join(this.config.runsDir, runId, 'tirion');
     await mkdir(resultDir, { recursive: true });
     const resultFile = path.join(resultDir, `${taskId}.result.json`);
@@ -47,13 +49,13 @@ export class TirionRunner {
         exitCode: 0,
         resultFile,
         dryRun: true,
-        summary: `Dry-run: skipped invoking Tirion for ${taskId} on branch ${branchName}`,
+        summary: `Dry-run: skipped invoking Tirion for ${taskId} on branch ${branchName} (${targetDir})`,
       };
     }
 
     const args = [
       '-C',
-      this.config.repoDir,
+      targetDir,
       '--prompt',
       prompt,
       '--result-file',
@@ -65,7 +67,7 @@ export class TirionRunner {
     ];
 
     const res = await this.executor(this.config.binPath, args, {
-      cwd: this.config.repoDir,
+      cwd: targetDir,
       timeoutMs: (timeoutSeconds + 30) * 1000,
     });
 

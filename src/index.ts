@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { runNightShiftLoop } from './loop.js';
 import { runNightOwlWorkflow } from './orchestrator.js';
 
 async function main(): Promise<void> {
@@ -7,6 +8,29 @@ async function main(): Promise<void> {
   const runId = process.env.NIGHTOWL_RUN_ID ?? `run-${new Date().toISOString().slice(0, 10)}`;
   const tirionBin = process.env.TIRION_BIN ?? 'D:\\NightOwlAI\\tools\\tirion\\tirion.exe';
   const dryRun = process.env.NIGHTOWL_DRY_RUN === '1';
+  const isLoop = process.argv.includes('--loop') || process.env.NIGHTOWL_LOOP === '1';
+
+  if (isLoop) {
+    const durationHours = Number(process.env.NIGHTOWL_DURATION_HOURS ?? '6');
+    const intervalMinutes = Number(process.env.NIGHTOWL_INTERVAL_MINUTES ?? '30');
+    const maxCycles = process.env.NIGHTOWL_MAX_CYCLES
+      ? Number(process.env.NIGHTOWL_MAX_CYCLES)
+      : undefined;
+
+    await runNightShiftLoop({
+      loopId: runId,
+      repoDir,
+      runsDir,
+      tirionBin,
+      durationHours,
+      intervalMinutes,
+      maxCycles,
+      dryRun,
+      sonarToken: process.env.SONAR_TOKEN,
+      sonarProjectKey: process.env.SONAR_PROJECT_KEY,
+    });
+    return;
+  }
 
   await runNightOwlWorkflow({
     runId,

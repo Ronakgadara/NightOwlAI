@@ -13,11 +13,12 @@ export interface ScoutReport {
   repoDir: string;
   dirtyFiles: string[];
   typecheckPassed: boolean;
+  outdatedPackages: string[];
   findings: ScoutFinding[];
 }
 
 /**
- * Scans the repository for dirty working tree state and TypeScript typecheck issues.
+ * Scans the repository for dirty working tree state, TypeScript errors, and outdated dependencies.
  */
 export async function runScout(
   repoDir: string,
@@ -53,11 +54,49 @@ export async function runScout(
     });
   }
 
+  const outdatedPackages = await checkOutdatedDependencies(npmCmd, repoDir, executor);
+  if (outdatedPackages.length > 0) {
+    findings.push({
+      id: 'outdated-dependencies',
+      category: 'dependencies',
+      severity: 'medium',
+      summary: `${outdatedPackages.length} outdated package(s): ${outdatedPackages.join(', ')}`,
+    });
+  }
+
   return {
     scannedAt: new Date().toISOString(),
     repoDir,
     dirtyFiles,
     typecheckPassed,
+    outdatedPackages,
     findings,
   };
+}
+
+async function checkOutdatedDependencies(
+  npmCmd: string,
+  repoDir: string,
+  executor: CommandExecutor
+): Promise<string[]> {
+  const res = await executor(npmCmd, ['outdated', '--json'], {
+    cwd: repoDir,
+    timeoutMs: 30_000,
+  });
+  const trimmed = res.stdout.trim();
+  if (!trimmed.startsWith('{')) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(trimmed) as Record<
+      string,
+      { current?: string; latest?: string }
+    >;
+    return Object.entries(parsed).map(
+      ([pkg, info]) => `${pkg} (${info.current ?? '?'} -> ${info.latest ?? '?'})`
+    );
+  } catch {
+    return [];
+  }
 }

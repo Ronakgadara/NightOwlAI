@@ -7,6 +7,7 @@ import { execCommand } from './runner.js';
 import { runScout, type ScoutReport } from './scout.js';
 import { TirionRunner, type TirionTaskResult } from './tirion.js';
 import { runVerifier, type VerificationReport } from './verifier.js';
+import { ensureTaskWorktree } from './worktree.js';
 
 export interface OrchestratorConfig {
   runId: string;
@@ -14,6 +15,7 @@ export interface OrchestratorConfig {
   runsDir: string;
   tirionBin: string;
   dryRun?: boolean;
+  useWorktree?: boolean;
   sonarToken?: string;
   sonarProjectKey?: string;
   executor?: CommandExecutor;
@@ -63,9 +65,26 @@ export async function runNightOwlWorkflow(config: OrchestratorConfig): Promise<R
       checkpoint = await store.markStepComplete(checkpoint, 'plan', tasks);
     } else if (step === 'develop') {
       const tasks = (checkpoint.outputs.plan as MaintenanceTask[]) ?? [];
+      const useWorktree = config.useWorktree ?? !config.dryRun;
       const results: TirionTaskResult[] = [];
       for (const task of tasks) {
-        const res = await tirion.runTask(config.runId, task.id, task.branchName, task.prompt);
+        let workingDir = config.repoDir;
+        if (useWorktree) {
+          const wt = await ensureTaskWorktree(
+            config.repoDir,
+            task.id,
+            task.branchName,
+            executor
+          );
+          workingDir = wt.worktreePath;
+        }
+        const res = await tirion.runTask(
+          config.runId,
+          task.id,
+          task.branchName,
+          task.prompt,
+          workingDir
+        );
         results.push(res);
       }
       checkpoint = await store.markStepComplete(checkpoint, 'develop', results);
