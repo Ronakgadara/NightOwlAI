@@ -2,9 +2,16 @@ import path from 'node:path';
 import { runNightShiftLoop } from './loop.js';
 import { runNightOwlWorkflow } from './orchestrator.js';
 
-function loadDotEnv(): void {
+function resolveProjectRoot(): string {
+  if (process.env.NIGHTOWL_REPO_DIR) {
+    return path.resolve(process.env.NIGHTOWL_REPO_DIR);
+  }
+  return path.resolve(import.meta.dirname, '..', '..');
+}
+
+function loadDotEnv(repoDir: string): void {
   try {
-    process.loadEnvFile();
+    process.loadEnvFile(path.join(repoDir, '.env'));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
       throw error;
@@ -13,12 +20,12 @@ function loadDotEnv(): void {
 }
 
 async function main(): Promise<void> {
-  loadDotEnv();
+  const repoDir = resolveProjectRoot();
+  loadDotEnv(repoDir);
   if (!process.env.TIRION_HOME) {
     process.env.TIRION_HOME = 'D:\\NightOwlAI\\tirion-home';
   }
 
-  const repoDir = process.cwd();
   const runsDir = path.resolve(repoDir, 'runs');
   const runId = process.env.NIGHTOWL_RUN_ID ?? `run-${new Date().toISOString().slice(0, 10)}`;
   const tirionBin = process.env.TIRION_BIN ?? 'D:\\NightOwlAI\\tools\\tirion\\tirion.exe';
