@@ -63,7 +63,8 @@ export class TirionRunner {
       '--timeout',
       String(timeoutSeconds),
       '--prompt-permission-mode',
-      'fail-on-ask',
+      'auto-approve-ask',
+      '--allow-network',
     ];
 
     const res = await this.executor(this.config.binPath, args, {
