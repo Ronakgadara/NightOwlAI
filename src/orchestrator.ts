@@ -1,5 +1,7 @@
+import path from 'node:path';
 import { CheckpointStore, type RunCheckpoint } from './checkpoint.js';
 import { RunLogger } from './logger.js';
+import { createNightOwlOmegaRuntime, type NightOwlOmegaRuntime } from './omega-runtime.js';
 import { runPlanner, type MaintenanceTask } from './planner.js';
 import { generateMorningReport } from './reporter.js';
 import type { CommandExecutor } from './runner.js';
@@ -20,6 +22,7 @@ export interface OrchestratorConfig {
   sonarProjectKey?: string;
   executor?: CommandExecutor;
   tirionRunner?: TirionRunner;
+  omegaRuntime?: NightOwlOmegaRuntime;
 }
 
 /**
@@ -29,6 +32,12 @@ export async function runNightOwlWorkflow(config: OrchestratorConfig): Promise<R
   const executor = config.executor ?? execCommand;
   const store = new CheckpointStore(config.runsDir, config.runId);
   const logger = new RunLogger(config.runsDir, config.runId);
+  const omega =
+    config.omegaRuntime ??
+    createNightOwlOmegaRuntime(
+      config.repoDir,
+      path.join(config.runsDir, 'nightowl-memory.json')
+    );
   const tirion =
     config.tirionRunner ??
     new TirionRunner(
@@ -50,6 +59,7 @@ export async function runNightOwlWorkflow(config: OrchestratorConfig): Promise<R
   while (true) {
     const step = store.getNextStep(checkpoint);
     if (step === null) {
+      await omega.recordRunEvent(config.runId, `Workflow completed with status=${checkpoint.status}`, ['completed']);
       await logger.log('info', 'workflow.completed', { status: checkpoint.status });
       return checkpoint;
     }
@@ -57,7 +67,11 @@ export async function runNightOwlWorkflow(config: OrchestratorConfig): Promise<R
     await logger.log('info', 'step.start', { step });
 
     if (step === 'scout') {
-      const scout = await runScout(config.repoDir, executor);
+      const scout = await runScout(config.repoDir, executor, {
+        sonarToken: config.sonarToken,
+        sonarProjectKey: config.sonarProjectKey,
+      });
+      await omega.recordRunEvent(config.runId, `Scout found ${scout.findings.length} finding(s)`, ['scout']);
       checkpoint = await store.markStepComplete(checkpoint, 'scout', scout);
     } else if (step === 'plan') {
       const scout = checkpoint.outputs.scout as ScoutReport;

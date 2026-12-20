@@ -48,10 +48,22 @@ test('runScout detects outdated dependencies from npm outdated --json', async ()
     return { exitCode: 0, stdout: '', stderr: '' };
   };
 
-  const report = await runScout('D:\\fake-repo', mockExecutor);
+  const report = await runScout('D:\\fake-repo', mockExecutor, {
+    sonarToken: 'fake-token',
+    sonarProjectKey: 'Ronakgadara_NightOwlAI',
+    fetchFn: async () =>
+      ({
+        ok: true,
+        json: async () => ({
+          issues: [{ rule: 'typescript:S1234', component: 'src/index.ts', line: 10, message: 'Fix smell' }],
+        }),
+      }) as Response,
+  });
   assert.equal(report.outdatedPackages.length, 1);
   assert.match(report.outdatedPackages[0], /typescript \(5\.7\.2 -> 5\.8\.0\)/);
   assert.ok(report.findings.some((f) => f.id === 'outdated-dependencies'));
+  assert.equal(report.sonarOpenIssues, 1);
+  assert.ok(report.findings.some((f) => f.id === 'sonarqube-open-issues'));
 });
 
 test('runNightShiftLoop executes cycles and resumes without repeating completed cycles', async () => {

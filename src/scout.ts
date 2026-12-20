@@ -3,9 +3,15 @@ import { execCommand } from './runner.js';
 
 export interface ScoutFinding {
   id: string;
-  category: 'git' | 'typecheck' | 'dependencies';
+  category: 'git' | 'typecheck' | 'dependencies' | 'sonarqube';
   severity: 'low' | 'medium' | 'high';
   summary: string;
+}
+
+export interface ScoutOptions {
+  sonarToken?: string;
+  sonarProjectKey?: string;
+  fetchFn?: typeof fetch;
 }
 
 export interface ScoutReport {
@@ -14,15 +20,17 @@ export interface ScoutReport {
   dirtyFiles: string[];
   typecheckPassed: boolean;
   outdatedPackages: string[];
+  sonarOpenIssues: number;
   findings: ScoutFinding[];
 }
 
 /**
- * Scans the repository for dirty working tree state, TypeScript errors, and outdated dependencies.
+ * Scans the repository for git state, TypeScript errors, outdated dependencies, and SonarQube issues.
  */
 export async function runScout(
   repoDir: string,
-  executor: CommandExecutor = execCommand
+  executor: CommandExecutor = execCommand,
+  options: ScoutOptions = {}
 ): Promise<ScoutReport> {
   const findings: ScoutFinding[] = [];
 
@@ -64,12 +72,27 @@ export async function runScout(
     });
   }
 
+  const sonarIssues = await checkSonarOpenIssues(
+    options.sonarToken,
+    options.sonarProjectKey,
+    options.fetchFn ?? fetch
+  );
+  if (sonarIssues.length > 0) {
+    findings.push({
+      id: 'sonarqube-open-issues',
+      category: 'sonarqube',
+      severity: 'high',
+      summary: `${sonarIssues.length} open SonarQube issue(s): ${sonarIssues.slice(0, 3).join('; ')}`,
+    });
+  }
+
   return {
     scannedAt: new Date().toISOString(),
     repoDir,
     dirtyFiles,
     typecheckPassed,
     outdatedPackages,
+    sonarOpenIssues: sonarIssues.length,
     findings,
   };
 }
@@ -95,6 +118,36 @@ async function checkOutdatedDependencies(
     >;
     return Object.entries(parsed).map(
       ([pkg, info]) => `${pkg} (${info.current ?? '?'} -> ${info.latest ?? '?'})`
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function checkSonarOpenIssues(
+  sonarToken?: string,
+  projectKey?: string,
+  fetchFn: typeof fetch = fetch
+): Promise<string[]> {
+  if (!sonarToken || !projectKey) {
+    return [];
+  }
+
+  try {
+    const url = `https://sonarcloud.io/api/issues/search?componentKeys=${encodeURIComponent(projectKey)}&resolved=false&ps=10`;
+    const auth = Buffer.from(`${sonarToken}:`).toString('base64');
+    const response = await fetchFn(url, {
+      headers: { Authorization: `Basic ${auth}` },
+    });
+    if (!response.ok) {
+      return [];
+    }
+    const data = (await response.json()) as {
+      issues?: Array<{ rule?: string; component?: string; line?: number; message?: string }>;
+    };
+    return (data.issues ?? []).map(
+      (issue) =>
+        `${issue.rule ?? 'rule'} (${issue.component ?? 'file'}:${issue.line ?? 0}): ${issue.message ?? ''}`
     );
   } catch {
     return [];

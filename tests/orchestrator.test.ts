@@ -41,6 +41,9 @@ test('runNightOwlWorkflow executes all 5 steps and generates morning report', as
     assert.match(report, /NightOwl AI Morning Report/);
     assert.match(report, /Resolve ts-typecheck-failed/);
 
+    const htmlReport = await readFile(path.join(tmpDir, 'orch-test-001', 'morning-report.html'), 'utf8');
+    assert.match(htmlReport, /<h1>NightOwl AI Morning Report<\/h1>/);
+
     const logContent = await readFile(path.join(tmpDir, 'orch-test-001', 'run.jsonl'), 'utf8');
     assert.match(logContent, /workflow\.completed/);
   } finally {
