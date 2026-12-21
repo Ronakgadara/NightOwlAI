@@ -1,0 +1,21 @@
+{
+  "loopId": "nightshift-004",
+  "startedAt": "2026-12-21T11:57:38.315Z",
+  "deadlineAt": "2026-12-21T17:57:38.315Z",
+  "currentCycle": 13,
+  "completedCycles": [
+    "nightshift-004-cycle-001",
+    "nightshift-004-cycle-002",
+    "nightshift-004-cycle-003",
+    "nightshift-004-cycle-004",
+    "nightshift-004-cycle-005",
+    "nightshift-004-cycle-006",
+    "nightshift-004-cycle-007",
+    "nightshift-004-cycle-008",
+    "nightshift-004-cycle-009",
+    "nightshift-004-cycle-010",
+    "nightshift-004-cycle-011",
+    "nightshift-004-cycle-012"
+  ],
+  "status": "completed"
+}

@@ -1,0 +1,12 @@
+{"timestamp":"2026-12-21T17:50:58.337Z","level":"info","runId":"nightshift-004-cycle-012","event":"workflow.start","details":{"completedSteps":[],"nextStep":"scout"}}
+{"timestamp":"2026-12-21T17:50:58.339Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.start","details":{"step":"scout"}}
+{"timestamp":"2026-12-21T17:51:12.564Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.completed","details":{"step":"scout"}}
+{"timestamp":"2026-12-21T17:51:12.565Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.start","details":{"step":"plan"}}
+{"timestamp":"2026-12-21T17:51:12.570Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.completed","details":{"step":"plan"}}
+{"timestamp":"2026-12-21T17:51:12.572Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.start","details":{"step":"develop"}}
+{"timestamp":"2026-12-21T17:52:18.316Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.completed","details":{"step":"develop"}}
+{"timestamp":"2026-12-21T17:52:18.317Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.start","details":{"step":"verify"}}
+{"timestamp":"2026-12-21T17:52:47.426Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.completed","details":{"step":"verify"}}
+{"timestamp":"2026-12-21T17:52:47.430Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.start","details":{"step":"report"}}
+{"timestamp":"2026-12-21T17:52:47.438Z","level":"info","runId":"nightshift-004-cycle-012","event":"step.completed","details":{"step":"report"}}
+{"timestamp":"2026-12-21T17:52:47.444Z","level":"info","runId":"nightshift-004-cycle-012","event":"workflow.completed","details":{"status":"completed"}}
